@@ -1,0 +1,40 @@
+# ЛР 11. Python (FastAPI) + Go (Gin) + Rust в одной сети.
+services:
+  go-service:
+    build:
+      context: ./go-service
+      dockerfile: ../docker/go.Dockerfile
+    ports:
+      - "${GO_PORT:-8091}:8091"
+    networks: [lr11net]
+    restart: unless-stopped
+    environment:
+      - ADDR=:8091
+  py-service:
+    build:
+      context: ./py-service
+      dockerfile: ../docker/python.Dockerfile
+    ports:
+      - "${PY_PORT:-8092}:8092"
+    networks: [lr11net]
+    restart: unless-stopped
+    environment:
+      - GO_SERVICE_URL=${GO_SERVICE_URL:-http://go-service:8091}
+    depends_on:
+      go-service:
+        condition: service_healthy
+  rust-service:
+    build:
+      context: ./rust-service
+      dockerfile: ../docker/rust.Dockerfile
+    ports:
+      - "${RUST_PORT:-8093}:8093"
+    networks: [lr11net]
+    restart: unless-stopped
+    environment:
+      - GREETING=${GREETING:-hello}
+      - PORT=8093
+
+networks:
+  lr11net:
+    driver: bridge
